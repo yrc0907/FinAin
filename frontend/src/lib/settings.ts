@@ -1,8 +1,10 @@
-import type { ConnectionStatus, ModelConfig, SystemConfig } from "../types/settings";
+import type { ConnectionStatus, ImageConfig, ModelConfig, SystemConfig } from "../types/settings";
 
 export const STORAGE_KEY = "fincap.system-config.v1";
 export const OPENAI_COMPATIBLE_PLACEHOLDER = "https://yunwu.ai/v1/chat/completions";
 export const DEFAULT_MODEL = "gpt-4o-mini";
+export const OPENAI_COMPATIBLE_IMAGE_PLACEHOLDER = "https://api.openai.com/v1/images/generations";
+export const DEFAULT_IMAGE_MODEL = "gpt-image-1";
 export const DEFAULT_TTS_VOICE = "";
 export const DEFAULT_TTS_TEXT = "This is a test from FinCap.";
 
@@ -14,9 +16,17 @@ export const createModelConfig = (model = DEFAULT_MODEL): ModelConfig => ({
   status: "idle",
 });
 
+export const createImageConfig = (model = DEFAULT_IMAGE_MODEL): ImageConfig => ({
+  endpoint: OPENAI_COMPATIBLE_IMAGE_PLACEHOLDER,
+  key: "",
+  model,
+  status: "idle",
+});
+
 export const createDefaultSettings = (): SystemConfig => ({
   vlmConfigs: [createModelConfig()],
   llmConfigs: [createModelConfig()],
+  imgConfig: createImageConfig(),
   ttsConfig: {
     voice: DEFAULT_TTS_VOICE,
     text: DEFAULT_TTS_TEXT,
@@ -27,6 +37,7 @@ export const createDefaultSettings = (): SystemConfig => ({
 export const withIdleStatus = (settings: SystemConfig): SystemConfig => ({
   vlmConfigs: settings.vlmConfigs.map((config) => ({ ...config, status: "idle" })),
   llmConfigs: settings.llmConfigs.map((config) => ({ ...config, status: "idle" })),
+  imgConfig: { ...settings.imgConfig, status: "idle" },
   ttsConfig: { ...settings.ttsConfig, status: "idle" },
 });
 
@@ -66,6 +77,18 @@ export const loadStoredSettings = (): SystemConfig => {
     return {
       vlmConfigs: normalizeConfigs(parsed.vlmConfigs ?? fallback.vlmConfigs),
       llmConfigs: normalizeConfigs(parsed.llmConfigs ?? fallback.llmConfigs),
+      imgConfig: {
+        endpoint:
+          typeof parsed.imgConfig?.endpoint === "string" && parsed.imgConfig.endpoint.trim()
+            ? parsed.imgConfig.endpoint
+            : fallback.imgConfig.endpoint,
+        key: typeof parsed.imgConfig?.key === "string" ? parsed.imgConfig.key : fallback.imgConfig.key,
+        model:
+          typeof parsed.imgConfig?.model === "string" && parsed.imgConfig.model.trim()
+            ? parsed.imgConfig.model
+            : fallback.imgConfig.model,
+        status: "idle",
+      },
       ttsConfig: {
         voice:
           typeof parsed.ttsConfig?.voice === "string" && parsed.ttsConfig.voice.trim()

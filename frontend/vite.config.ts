@@ -2,7 +2,15 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path"
 import tailwindcss from "@tailwindcss/vite"
-const host = process.env.TAURI_DEV_HOST;
+
+const parsePort = (value: string | undefined, fallback: number) => {
+  const parsed = Number.parseInt(value ?? "", 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+const host = process.env.FINAIN_VITE_HOST || process.env.TAURI_DEV_HOST;
+const serverPort = parsePort(process.env.FINAIN_VITE_PORT, 1420);
+const hmrPort = parsePort(process.env.FINAIN_VITE_HMR_PORT, serverPort + 1);
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
@@ -16,20 +24,18 @@ export default defineConfig(async () => ({
   //
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
   server: {
-    port: 1420,
+    port: serverPort,
     strictPort: true,
     host: host || false,
     hmr: host
       ? {
         protocol: "ws",
         host,
-        port: 1421,
+        port: hmrPort,
       }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
       ignored: ["**/src-tauri/**"],
     },
   },

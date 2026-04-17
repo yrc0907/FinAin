@@ -2,13 +2,14 @@ let backendReadyPromise: Promise<void> | null = null;
 let sidecarStarted = false;
 
 const DEFAULT_BACKEND_URL = "http://127.0.0.1:8765";
+const BACKEND_URL_ENV_KEYS = ["VITE_FINAIN_BACKEND_URL", "VITE_BACKEND_URL", "VITE_TTS_BACKEND_URL"] as const;
 
 export const resolveBackendUrl = () => {
-  const envUrl = import.meta.env.VITE_TTS_BACKEND_URL;
-  return (typeof envUrl === "string" && envUrl.trim() ? envUrl : DEFAULT_BACKEND_URL).replace(
-    /\/+$/,
-    "",
+  const envUrl = BACKEND_URL_ENV_KEYS.map((key) => import.meta.env[key]).find(
+    (value) => typeof value === "string" && value.trim(),
   );
+
+  return (envUrl || DEFAULT_BACKEND_URL).replace(/\/+$/, "");
 };
 
 const isTauriRuntime = () =>

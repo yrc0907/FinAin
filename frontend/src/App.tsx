@@ -4,6 +4,7 @@ import { Toaster, toast } from "sonner";
 import { DashboardShell } from "./components/dashboard-shell";
 import { ProjectWorkspace } from "./components/project-workspace";
 import { SettingsModal } from "./components/settings-modal";
+import { syncImageProviderSettings } from "./lib/image-provider-settings";
 import {
   deleteProjectForeverRequest,
   fetchProjects,
@@ -32,6 +33,22 @@ function App() {
   useEffect(() => {
     persistSettings(settings);
   }, [settings]);
+
+  useEffect(() => {
+    let active = true;
+
+    void syncImageProviderSettings(withIdleStatus(settings).imgConfig).catch((error: Error) => {
+      if (!active) {
+        return;
+      }
+
+      toast.error(`IMG sync failed: ${error.message}`);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -75,13 +92,20 @@ function App() {
     setShowSettings(false);
   };
 
-  const applyConfiguration = () => {
+  const applyConfiguration = async () => {
     const sanitized = withIdleStatus(settings);
-    setSettings(sanitized);
-    persistSettings(sanitized);
-    setSettingsSnapshot(cloneSettings(sanitized));
-    toast.success("Settings saved.");
-    closeSettings();
+
+    try {
+      await syncImageProviderSettings(sanitized.imgConfig);
+      setSettings(sanitized);
+      persistSettings(sanitized);
+      setSettingsSnapshot(cloneSettings(sanitized));
+      toast.success("Settings saved.");
+      closeSettings();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to sync IMG settings.";
+      toast.error(`IMG sync failed: ${message}`);
+    }
   };
 
   const discardChanges = () => {

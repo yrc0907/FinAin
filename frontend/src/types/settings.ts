@@ -8,6 +8,13 @@ export type ModelConfig = {
   status: ConnectionStatus;
 };
 
+export type ImageConfig = {
+  endpoint: string;
+  key: string;
+  model: string;
+  status: ConnectionStatus;
+};
+
 export type TtsConfig = {
   voice: string;
   text: string;
@@ -17,5 +24,6 @@ export type TtsConfig = {
 export type SystemConfig = {
   vlmConfigs: ModelConfig[];
   llmConfigs: ModelConfig[];
+  imgConfig: ImageConfig;
   ttsConfig: TtsConfig;
 };

@@ -112,6 +112,27 @@
   box-shadow: 0 0 100px -30px rgba(255, 255, 255, 0.05);
 }
 
+.workflow-panel {
+  @apply rounded-[32px] border border-white/8 bg-white/[0.025] p-4 backdrop-blur-3xl md:p-5;
+}
+
+.workflow-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-position: center center;
+  background-size: 24px 24px;
+}
+
+.workflow-node {
+  will-change: transform, opacity;
+}
+
+.workflow-panel input,
+.workflow-panel textarea {
+  resize: none;
+}
+
 @keyframes scan {
   0% {
     transform: translateY(-100%);

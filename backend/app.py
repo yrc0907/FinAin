@@ -9,19 +9,41 @@ import edge_tts
 from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from platformdirs import user_data_dir
 from pydantic import BaseModel, Field
 
+try:
+    from .character_asset_service import init_character_asset_tables
+    from .image_provider_api import image_provider_router
+    from .image_provider_service import init_image_provider_tables
+    from .runtime_config import build_runtime_config
+    from .workflow_api import workflow_router
+    from .workflow_output_service import init_workflow_output_tables
+    from .workflow_service import init_workflow_tables
+except ImportError:
+    from character_asset_service import init_character_asset_tables
+    from image_provider_api import image_provider_router
+    from image_provider_service import init_image_provider_tables
+    from runtime_config import build_runtime_config
+    from workflow_api import workflow_router
+    from workflow_output_service import init_workflow_output_tables
+    from workflow_service import init_workflow_tables
+
 DEFAULT_TEST_TEXT = "This is a test from FinCap."
-APP_DATA_DIR = Path(user_data_dir("FinCap", "FinCap"))
+RUNTIME_CONFIG = build_runtime_config()
+APP_DATA_DIR = RUNTIME_CONFIG.data_dir
 VIDEOS_DIR = APP_DATA_DIR / "videos"
-DATABASE_PATH = APP_DATA_DIR / "fincap.sqlite3"
+WORKFLOW_MEDIA_DIR = APP_DATA_DIR / "workflow-media"
+DATABASE_PATH = RUNTIME_CONFIG.database_path
 
 APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
 VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
+WORKFLOW_MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="FinCap Backend", version="0.1.0")
 app.mount("/media", StaticFiles(directory=str(VIDEOS_DIR)), name="media")
+app.mount("/workflow-media", StaticFiles(directory=str(WORKFLOW_MEDIA_DIR)), name="workflow-media")
+app.include_router(image_provider_router)
+app.include_router(workflow_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -94,6 +116,10 @@ def init_database() -> None:
     connection = get_db_connection()
 
     try:
+        init_character_asset_tables(connection)
+        init_image_provider_tables(connection)
+        init_workflow_output_tables(connection)
+        init_workflow_tables(connection)
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS projects (

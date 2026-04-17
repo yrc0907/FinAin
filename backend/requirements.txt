@@ -3,3 +3,4 @@ uvicorn[standard]==0.30.6
 edge-tts==7.2.8
 python-multipart==0.0.20
 platformdirs==4.3.8
+Pillow==11.2.1
